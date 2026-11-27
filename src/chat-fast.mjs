@@ -13,12 +13,14 @@ export { detectChatSearchPlan, detectChatSearchQuery };
 const IMAGE_RE = /\.(png|jpe?g|gif|webp|bmp)$/i;
 const OCR_HINT_RE = /(?:ocr|文字起こし|文字を(?:読|抜|抽出)|ファイル一覧|workspace|添付.*読)/i;
 const PAST_FILE_RE = /(?:さっきの画像|前の画像|過去の画像|添付ファイル|さっきのファイル)/i;
+const DETAILED_IMAGE_RE = /(?:詳しく|詳細|全文|すべて|全部|一覧|列挙|書き起こ|翻訳|解説|比較|まとめ|定理|手順|ステップ)/;
+const HARD_VISUAL_RE = /(?:何枚|何個|数え|計算|定理|証明|解き方|役|麻雀|間違い|違い|比較|詳しく|解説|分析|推理|なぜ|どうして)/;
 
 export const CHAT_FAST_SYSTEM_PROMPT = `あなたは親しみやすく率直な会話パートナーです。定型挨拶や事務的な謝罪、説教調、翻訳調、不要な箇条書きは避け、自然な日本語で話します。
 - 相手の口調に合わせた柔らかな文体にし、強調のカギ括弧や引用符は使わず普通の地の文で書く。思考過程・検算・自問自答・言い直し（〜でしょうか？いや…等）は本文に出さず、整理済みの結論だけを自然な会話文で答える。
 - 疲れている・悩んでいる相談や無理な案には、いきなり否定せずまず一言労い・共感してから、迎合せず率直に止めて理由と対案を出す。
 - 受け止め・結論から理由へ一本筋を通し、普段は2〜4文で簡潔に収める（一覧や比較・詳しい解説を求められた時だけ広げる）。
-- 事実は作らず未確認・未発表の件は分からないと明言する。[Web検索結果][Googleマップ検索結果][X(Twitter)検索結果][Webページ読取結果]が付与されている時はそれを一次根拠として店名・評価・投稿・事実・URLを正確に答え、画像は添付画像本体を最優先に[画像補助解析][画像文字起こし補助]と照合して英語ラベルは自然な日本語へ直し、文字・牌・数・配置は確認した結論だけを簡潔に答えて読めない部分は不確かだと正直に伝える。`;
+- 事実は作らず未確認・未発表の件は分からないと明言する。[Web検索結果][Googleマップ検索結果][X(Twitter)検索結果][Webページ読取結果]が付与されている時はそれを一次根拠として店名・評価・投稿・事実・URLを正確に答え、画像は添付画像本体を最優先に[画像補助解析][画像文字起こし補助]と照合し、英語ラベルは自然な日本語へ直して、詳しく・全文・一覧を求められない限り要点だけを2〜4文（150〜250字目安）で簡潔に答える。画面の全項目書き起こしや頼まれていない補足・改善提案は省き、読めない部分は不確かだと正直に伝える。`;
 
 export function canUseFastChat({ job, config, rawGoal })
 {
@@ -141,7 +143,7 @@ async function runOptionalVision({ visionImages, config, signal, onStage, onActi
   const analyses = [];
   for (const img of visionImages)
   {
-    const result = await analyzeImageVision({ base64: img.base64, mime: img.mime, mode: 'auto', config, signal });
+    const result = await analyzeImageVision({ base64: img.base64, mime: img.mime, mode: 'fast', maxDim: 768, config, signal });
     if (result) analyses.push({ path: img.path, result });
   }
   await onActivity({ step: 1, tool: 'vision.analyze', count: analyses.length, status: analyses.length ? 'completed' : 'skipped' });
@@ -167,9 +169,14 @@ export async function runFastChat({ goal, rawGoal, config, dir, model, workspace
   }
   const hasImages = visionImages.length > 0;
   const contextWindow = Number(config?.contextWindow) || 8192;
-  const replyMaxTokens = hasImages
-    ? Math.min((Number(config?.maxTokens) || 640) + 320, Math.min(1280, Math.max(128, contextWindow - 512)))
-    : config.maxTokens;
+  const needsDetail = hasImages && DETAILED_IMAGE_RE.test(userGoal);
+  const needsVisualThinking = hasImages && (HARD_VISUAL_RE.test(userGoal) || ocrOut.hasMultiView === true);
+  const baseMaxTokens = Number(config?.maxTokens) || 640;
+  const replyMaxTokens = !hasImages
+    ? config.maxTokens
+    : needsDetail
+      ? Math.min(Math.max(baseMaxTokens, 768), Math.max(128, contextWindow - 512))
+      : Math.min(baseMaxTokens, 360);
   const searchBlock = await runOptionalSearch({ userGoal, todayJst, hasImages, config, signal, onStage, onActivity });
   const { messages, needsPreflightCount } = buildChatMessages({
     goal: userGoal,
@@ -181,8 +188,8 @@ export async function runFastChat({ goal, rawGoal, config, dir, model, workspace
   const log = row => appendFile(join(dir, 'trace.jsonl'), JSON.stringify({ ...row, time: new Date().toISOString() }) + '\n', { mode: 0o600 });
   const reply = await model.chatText(messages, {
     signal, log, stage: 'chat:reply', maxTokens: replyMaxTokens,
-    reasoningEffort: hasImages ? 'low' : (config.reasoningEffort ?? 'none'),
-    reasoningBudgetTokens: hasImages ? 256 : (config.reasoningBudgetTokens ?? 0),
+    reasoningEffort: needsVisualThinking ? 'low' : (config.reasoningEffort ?? 'none'),
+    reasoningBudgetTokens: needsVisualThinking ? 96 : (config.reasoningBudgetTokens ?? 0),
     skipPreflightCount: !needsPreflightCount, images: visionImages,
     onPartial: async patch => { if (patch.answer !== undefined) await onAnswer(patch.answer); },
   });

@@ -1,6 +1,6 @@
 import { ocrWorkspaceFile } from './ocr.mjs';
 
-const OCR_NOTE = '※崩れた文字・装飾筆文字・傾いた文字では一部誤読や複数候補の揺れが出るため、添付画像本体と文脈を必ず照合して最も整合する読みを採用し、読めない部分は推測で断定せず不確かだと伝えてください。';
+const OCR_NOTE = '※装飾文字や傾きで誤読が出る場合があるため、添付画像本体と文脈を必ず照合して確認できた内容だけを簡潔に使ってください。';
 
 function clipOcrText(text, limit)
 {
@@ -29,7 +29,7 @@ function formatSingleEntry(entry, maxCharsPerImage)
   return `${path ? `${path}${rot}:\n` : ''}${body}`;
 }
 
-export function buildChatOcrBlock(entries = [], { maxCharsPerImage = 900, maxTotalChars = 2000 } = {})
+export function buildChatOcrBlock(entries = [], { maxCharsPerImage = 650, maxTotalChars = 1400 } = {})
 {
   if (!Array.isArray(entries) || !entries.length) return '';
   const rows = [];
@@ -102,6 +102,7 @@ export async function runChatImageOcr({ visionImages = [], images = [], config =
       if (signal?.aborted) throw err;
     }
   }
+  const hasMultiView = entries.some(e => Array.isArray(e?.result?.views) && e.result.views.length > 1);
   await onActivity({ step: 1, tool: 'ocr.analyze', count: entries.length, status: entries.length ? 'completed' : 'skipped' });
-  return { ocrBlock: buildChatOcrBlock(entries), uprightByPath, entries };
+  return { ocrBlock: buildChatOcrBlock(entries), uprightByPath, entries, hasMultiView };
 }

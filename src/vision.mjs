@@ -137,11 +137,11 @@ export function buildChatVisionBlock(analyses = [])
  const rows = [];
  for (const item of analyses)
  {
-  const body = formatVisionSummary(item.result, { label: item.path, maxChars: 950 });
+  const body = formatVisionSummary(item.result, { label: item.path, maxChars: 560 });
   if (body) rows.push(body);
  }
  if (!rows.length) return '';
- return `\n\n[画像補助解析 (Florence-2+YOLOE+幾何解析)]\n${rows.join('\n---\n')}\n※上記は英語ベース軽量モデルによる座標(0..1)・図形・情景の補助です。日本語の文字・漢字・牌・記号・細部は添付画像そのものを最優先で確認した結論を簡潔に答え、補助解析は情景・図形・配置の裏付けとして活用してください。`;
+ return `\n\n[画像補助解析 (Florence-2+YOLOE+幾何解析)]\n${rows.join('\n---\n')}\n※上記は英語軽量モデルによる配置・図形の補助です。文字・細部は添付画像本体を最優先で確認し、要点だけを簡潔に答えてください。`;
 }
 
 export function formatScreenUi(result, { limit = 12 } = {})
