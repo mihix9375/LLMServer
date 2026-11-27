@@ -1,0 +1,23 @@
+{
+  "classifier": {
+    "enabled": false,
+    "name": "LFM2.5-1.2B-JP-202606",
+    "model": "classifier1",
+    "modelUrl": "http://127.0.0.1:8082",
+    "contextWindow": 16384,
+    "maxTokens": 512,
+    "temperature": 0,
+    "timeoutMs": 120000
+  },
+  "worker": {
+    "enabled": true,
+    "name": "Ministral-3-8B-Instruct-2512",
+    "model": "worker8",
+    "modelUrl": "http://127.0.0.1:8083",
+    "contextWindow": 16384,
+    "maxTokens": 4096,
+    "temperature": 0.05,
+    "cachePrompt": true,
+    "timeoutMs": 600000
+  }
+}

@@ -1,0 +1,16 @@
+[Unit]
+Description=Japanese text classifier LFM2.5 1.2B (CPU)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/qwen27-framework
+Environment="LLAMA_ARG_THREADS=4" "OMP_NUM_THREADS=4" "OPENBLAS_NUM_THREADS=1" "MKL_NUM_THREADS=1"
+ExecStart=/bin/bash %h/qwen27-framework/scripts/run-classifier-model.sh
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=30
+KillMode=control-group
+
+[Install]
+WantedBy=default.target

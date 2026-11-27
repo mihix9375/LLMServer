@@ -1,0 +1,9 @@
+[Unit]
+Description=Qwen27 periodic /tmp hygiene and idle RSS safety guard
+After=network.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/qwen27-framework
+Nice=10
+ExecStart=/bin/bash %h/qwen27-framework/scripts/qwen-memory-hygiene.sh

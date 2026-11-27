@@ -1,0 +1,12 @@
+{
+  "name": "qwen27-server",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build:native": "cmake -S native -B build && cmake --build build --config Release",
+    "start": "node src/cli.mjs serve",
+    "doctor": "node src/cli.mjs doctor"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "modelUrl": "http://127.0.0.1:8081",
+  "model": "qwen27",
+  "cachePrompt": true,
+  "apiKeyEnv": "QWEN_API_KEY",
+  "dataDir": "./data",
+  "nativeBin": "./build/qwen-native",
+  "host": "127.0.0.1",
+  "port": 8090,
+  "maxTasks": 3,
+  "maxTokens": 1800,
+  "reasoningEffort": "none",
+  "maxInputChars": 100000,
+  "contextWindow": 8192,
+  "maxIterations": 0,
+  "timeoutMs": 600000,
+  "maxQueue": 16,
+  "workerSupervision": false,
+  "plannerWorkPolicy": "worker-first"
+}

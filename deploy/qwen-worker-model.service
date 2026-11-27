@@ -1,0 +1,21 @@
+[Unit]
+Description=8B instruction and LoRA worker (V100)
+After=qwen27-model.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/qwen27-framework
+Environment="LLAMA_ARG_THREADS=4" "OMP_NUM_THREADS=4" "OPENBLAS_NUM_THREADS=1" "MKL_NUM_THREADS=1"
+EnvironmentFile=-%h/qwen27-framework/models/worker-model.env
+EnvironmentFile=-%h/qwen27-framework/models/worker-lora.env
+ExecStart=/bin/bash %h/qwen27-framework/scripts/run-worker-model.sh
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=30
+KillMode=control-group
+# v42: libstdc++ std::regex in the tokenizer recurses once per repeated character;
+# 8 MiB thread stacks overflowed on a 25k-character run. 64 MiB soft is a backstop.
+LimitSTACK=67108864:infinity
+
+[Install]
+WantedBy=default.target

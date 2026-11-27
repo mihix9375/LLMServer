@@ -1,0 +1,18 @@
+[Unit]
+Description=Qwen27 Node.js task framework
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/qwen27-framework
+Environment="UV_THREADPOOL_SIZE=4" "OMP_NUM_THREADS=4" "OPENBLAS_NUM_THREADS=1" "MKL_NUM_THREADS=1"
+ExecStart=/bin/bash %h/qwen27-framework/scripts/run-framework.sh serve
+ExecStopPost=/bin/bash %h/qwen27-framework/scripts/clear-dead-lock.sh
+Restart=always
+RestartSec=5
+TimeoutStartSec=120
+TimeoutStopSec=45
+KillMode=control-group
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,33 @@
+Strata reference / adapted design
+Source: https://github.com/Niko1221/Strata
+Revision: 5c8dd322528cc84f68f461ad54a506b9da8fa8d4
+Reviewed: apps/host/server/agent/turn-guard.mjs and plugins/strata-models.mjs
+
+The Qwen advice-progress guard adapts Strata's idea of counting repetition in
+the harness, independently of model wording, counting completed steps only once
+after recovery, and exposing current tool definitions.
+It does not import Strata's engine or app. Strata's global search/turn limits
+and UI framework are not used. Our workers return unfinished evidence to the
+planner after repeated unchanged consultations; the overall job has no step cap.
+
+MIT License
+
+Copyright (c) 2026 Niko1221 and the Strata contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

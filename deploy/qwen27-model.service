@@ -1,0 +1,18 @@
+[Unit]
+Description=Qwen27 existing C++ llama.cpp model API
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/qwen27-framework
+Environment="LLAMA_ARG_THREADS=4" "OMP_NUM_THREADS=4" "OPENBLAS_NUM_THREADS=1" "MKL_NUM_THREADS=1"
+# v43: optional PLANNER_EXTRA_ARGS (speculative decoding etc.); a missing file keeps the old command line.
+EnvironmentFile=-%h/qwen27-framework/models/planner-model.env
+ExecStart=/bin/bash %h/qwen27-framework/scripts/run-model.sh
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=45
+KillMode=control-group
+
+[Install]
+WantedBy=default.target
