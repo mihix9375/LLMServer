@@ -5,6 +5,7 @@ import { ModelClient } from './model.mjs';
 import { Jobs } from './jobs.mjs';
 import { createApi } from './server.mjs';
 import { Settings } from './settings.mjs';
+import { queryGpuTelemetry, resolveGpuCapabilities } from './gpu-info.mjs';
 
 const [command = 'help', ...args] = process.argv.slice(2);
 const config = await loadConfig();
@@ -18,7 +19,9 @@ async function request(path, body) {
 try {
   if (command === 'doctor') {
     await access(config.nativeBin, constants.X_OK);
-    console.log(JSON.stringify({ node: process.version, nativeBin: config.nativeBin, modelUrl: config.modelUrl, models: await model.doctor() }, null, 2));
+    console.log(JSON.stringify({ node: process.version, nativeBin: config.nativeBin, modelUrl: config.modelUrl, gpu: await queryGpuTelemetry({ config }), models: await model.doctor() }, null, 2));
+  } else if (command === 'gpu') {
+    console.log(JSON.stringify({ capabilities: resolveGpuCapabilities(config), telemetry: await queryGpuTelemetry({ config }), hint: 'bash scripts/build-llama-gpu.sh --check' }, null, 2));
   } else if (command === 'serve') {
     await access(config.nativeBin, constants.X_OK);
     try {
@@ -89,5 +92,5 @@ try {
   } else if (command === 'lock-info') {
     const path = config.dataDir + '/instance.lock';
     console.log(JSON.stringify({ path, pid: await readFile(path, 'utf8'), modified: (await stat(path)).mtime }, null, 2));
-  } else console.log('node src/cli.mjs doctor|serve|run [options] "依頼"|status [id]|cancel id|lock-info\n  run options: --plan, --direct, --role <planner|worker>, --parent <id>, --context <n>, --tokens <n>, --file <path>');
+  } else console.log('node src/cli.mjs doctor|gpu|serve|run [options] "依頼"|status [id]|cancel id|lock-info\n  run options: --plan, --direct, --role <planner|worker>, --parent <id>, --context <n>, --tokens <n>, --file <path>');
 } catch (e) { console.error(e.message); process.exitCode = 1; }

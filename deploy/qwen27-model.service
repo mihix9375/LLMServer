@@ -7,6 +7,7 @@ Type=simple
 WorkingDirectory=%h/qwen27-framework
 Environment="LLAMA_ARG_THREADS=4" "OMP_NUM_THREADS=4" "OPENBLAS_NUM_THREADS=1" "MKL_NUM_THREADS=1"
 # v43: optional PLANNER_EXTRA_ARGS (speculative decoding etc.); a missing file keeps the old command line.
+EnvironmentFile=-%h/qwen27-framework/models/gpu.env
 EnvironmentFile=-%h/qwen27-framework/models/planner-model.env
 ExecStart=/bin/bash %h/qwen27-framework/scripts/run-model.sh
 Restart=on-failure

@@ -7,6 +7,8 @@
   "scripts": {
     "build:native": "cmake -S native -B build && cmake --build build --config Release",
     "start": "node src/cli.mjs serve",
-    "doctor": "node src/cli.mjs doctor"
+    "doctor": "node src/cli.mjs doctor",
+    "gpu": "node src/cli.mjs gpu",
+    "test": "node --test test/*.test.mjs"
   }
 }

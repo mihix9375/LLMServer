@@ -1,5 +1,5 @@
 [Unit]
-Description=GLM-OCR VLM service for workspace.ocr and bots (V100)
+Description=GLM-OCR VLM service for workspace.ocr and bots (GPU)
 After=qwen27-model.service
 
 [Service]
@@ -7,6 +7,7 @@ Type=simple
 WorkingDirectory=%h/qwen27-framework
 Environment="LLAMA_ARG_THREADS=2" "OMP_NUM_THREADS=2" "OPENBLAS_NUM_THREADS=1" "MKL_NUM_THREADS=1"
 TimeoutStartSec=infinity
+EnvironmentFile=-%h/qwen27-framework/models/gpu.env
 ExecStart=/bin/bash %h/qwen27-framework/scripts/run-ocr-model.sh
 Restart=on-failure
 RestartSec=10

@@ -1,7 +1,5 @@
 import {readModelStream,repeatRule,stripThinkingText} from './model-stream.mjs';
 import {createHash} from 'node:crypto';
-import {execFile} from 'node:child_process';
-import {promisify} from 'node:util';
 import {totalmem,freemem} from 'node:os';
 import {modelToolContract,internalToolAction} from './tool-names.mjs';
 import {nativeToolRequest,nativeAction} from './native-tools.mjs';
@@ -9,7 +7,7 @@ import {guardMessages} from './prompt-guard.mjs';
 import {noteRequest,noteRequestFailure} from './request-context.mjs';
 import {grammarSchema} from './grammar-schema.mjs';
 import {DEFAULT_SAMPLING} from './config.mjs';
-const execFileAsync = promisify(execFile);
+import {queryGpuTelemetry} from './gpu-info.mjs';
 function toImageDataUrl(img) {
   if (typeof img === 'string') {
     const trimmed = img.trim();
@@ -175,23 +173,7 @@ export class ModelClient {
   }
   async queryVram() {
     if (this.perfStats.vramCache && Date.now() - this.perfStats.vramCache.at < 2000) return this.perfStats.vramCache.value;
-    let value = { available: false, totalMiB: 0, usedMiB: 0, freeMiB: 0, usageRatio: 0, utilizationPercent: 0 };
-    try {
-      const { stdout } = await execFileAsync('nvidia-smi', ['--query-gpu=memory.total,memory.used,memory.free,utilization.gpu', '--format=csv,noheader,nounits'], { timeout: 1500 });
-      const firstLine = String(stdout || '').trim().split('\n')[0] || '';
-      const parts = firstLine.split(',').map(s => Number(s.trim()));
-      if (parts.length >= 3 && parts.slice(0, 3).every(Number.isFinite) && parts[0] > 0) {
-        const [totalMiB, usedMiB, freeMiB, util = 0] = parts;
-        value = {
-          available: true,
-          totalMiB,
-          usedMiB,
-          freeMiB,
-          usageRatio: Number((usedMiB / totalMiB).toFixed(4)),
-          utilizationPercent: Number.isFinite(util) ? util : 0,
-        };
-      }
-    } catch {}
+    const value = await queryGpuTelemetry({ config: this.config });
     this.perfStats.vramCache = { at: Date.now(), value };
     return value;
   }
@@ -231,6 +213,14 @@ export class ModelClient {
         frequency_penalty: c.frequency_penalty ?? DEFAULT_SAMPLING.frequency_penalty,
       },
       vram,
+      gpu: {
+        backend: vram.backend,
+        source: vram.source,
+        vendor: vram.vendor,
+        deviceName: vram.deviceName,
+        detected: !!vram.gpuDetected,
+        cudaFreeReady: !!vram.cudaFreeReady,
+      },
       memory: {
         totalBytes,
         usedBytes,

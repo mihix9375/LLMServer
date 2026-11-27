@@ -44,18 +44,25 @@ cp model-profiles.example.json model-profiles.json   # 実作業役などを使�
 # 2. 補助バイナリ（任意）
 cmake -S native -B build && cmake --build build
 
-# 3. 推論サーバー（計画役）。パスは自分の環境に合わせる
-export LLAMA_SERVER=$HOME/llama.cpp/build/bin/llama-server
+# 3. 推論サーバー（計画役）。Vulkan なら CUDA なしで GPU 推論可能
+bash scripts/build-llama-gpu.sh --check
+bash scripts/build-llama-gpu.sh --backend vulkan --jobs 4
+cp models/gpu.env.example models/gpu.env
 export MODEL_PATH=$HOME/models/<計画役モデル>.gguf
 bash scripts/run-model.sh            # 実作業役は scripts/run-worker-model.sh
 
 # 4. API サーバー
+node src/cli.mjs gpu                 # 非 CUDA GPU バックエンド / VRAM 診断
 node src/cli.mjs doctor              # 設定と接続の確認
 node src/cli.mjs serve               # 既定は 127.0.0.1:8090
 curl http://127.0.0.1:8090/health
 ```
 
 `npm run start` / `npm run doctor` でも同じです。常駐させる場合は `deploy/*.service` を `~/.config/systemd/user/` に置きます（`scripts/install-user-services.sh` が行います。リポジトリを `~/qwen27-framework` に置く前提です）。
+
+## 非 CUDA GPU（Vulkan / ROCm / SYCL / Metal）
+
+CUDA Toolkit を使わずに GPU 推論する場合は `scripts/build-llama-gpu.sh` と `models/gpu.env` を使用します。詳細は `docs/NON_CUDA_GPU.md` を参照してください。
 
 ## 設定
 

@@ -11,7 +11,8 @@ model-profiles.json
 gui-settings.json
 runtime-settings.json
 https-server.json
-models/
+models/*
+!models/gpu.env.example
 workspaces/
 data/
 certs/

@@ -72,6 +72,16 @@ export async function loadConfig(path = process.env.QWEN_CONFIG || resolve(proje
   if(c.reasoningEffort&&!['none','low','medium','xhigh'].includes(c.reasoningEffort))throw Error('Invalid reasoningEffort');
   if(c.reasoningBudgetTokens!==undefined&&(!Number.isInteger(c.reasoningBudgetTokens)||c.reasoningBudgetTokens< -1||c.reasoningBudgetTokens>8192))throw Error('Invalid reasoningBudgetTokens');
   validateSampling(c);
+  if (c.gpu !== undefined && c.gpu !== null) {
+    const g = c.gpu;
+    if (typeof g !== 'object' || Array.isArray(g) || Object.keys(g).some(k => !['backend', 'device', 'layers', 'flashAttn', 'cacheTypeK', 'cacheTypeV'].includes(k))) throw Error('Invalid gpu config');
+    if (g.backend !== undefined && !['auto', 'vulkan', 'rocm', 'sycl', 'opencl', 'metal', 'cuda', 'cpu'].includes(String(g.backend).toLowerCase())) throw Error('Invalid gpu.backend');
+    if (g.device !== undefined && (typeof g.device !== 'string' || !g.device || g.device.length > 64 || !/^[A-Za-z0-9_.:,-]+$/.test(g.device))) throw Error('Invalid gpu.device');
+    if (g.layers !== undefined && (!Number.isInteger(g.layers) || g.layers < 0 || g.layers > 999)) throw Error('Invalid gpu.layers');
+    if (g.flashAttn !== undefined && !['auto', 'on', 'off'].includes(g.flashAttn)) throw Error('Invalid gpu.flashAttn');
+    if (g.cacheTypeK !== undefined && !['f16', 'q8_0', 'q4_0', 'bf16'].includes(g.cacheTypeK)) throw Error('Invalid gpu.cacheTypeK');
+    if (g.cacheTypeV !== undefined && !['f16', 'q8_0', 'q4_0', 'bf16'].includes(g.cacheTypeV)) throw Error('Invalid gpu.cacheTypeV');
+  }
   try { if (useRuntime) c.contextWindow = Number((await readFile(resolve(projectRoot, 'model-context.txt'), 'utf8')).trim()); }
   catch (e) { if (e.code !== 'ENOENT') throw e; }
   c.modelUrl = process.env.QWEN_MODEL_URL || c.modelUrl;
